@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Analog Horror - Survival Multiplayer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #0f0;
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        #hud {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 20, 0, 0.8);
+            padding: 15px;
+            border: 2px solid #0f0;
+            border-radius: 5px;
+            pointer-events: auto;
+        }
+        
+        .stat {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .stat-bar {
+            width: 150px;
+            height: 10px;
+            background: #333;
+            border: 1px solid #0f0;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            background: #0f0;
+            transition: width 0.3s;
+        }
+        
+        #inventory {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.8);
+            padding: 15px;
+            border: 2px solid #0f0;
+            border-radius: 5px;
+            max-width: 250px;
+            pointer-events: auto;
+        }
+        
+        #inventory h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 12px;
+        }
+        
+        #actions {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.8);
+            padding: 15px;
+            border: 2px solid #0f0;
+            border-radius: 5px;
+            pointer-events: auto;
+        }
+        
+        .action-btn {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            background: #000;
+            color: #0f0;
+            border: 1px solid #0f0;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+        }
+        
+        .action-btn:hover {
+            background: #0f0;
+            color: #000;
+        }
+        
+        #chat {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: rgba(0, 20, 0, 0.8);
+            padding: 10px;
+            border: 2px solid #0f0;
+            border-radius: 5px;
+            pointer-events: auto;
+        }
+        
+        .chat-message {
+            font-size: 12px;
+            margin: 3px 0;
+        }
+        
+        #chatInput {
+            width: 100%;
+            padding: 5px;
+            margin-top: 5px;
+            background: #000;
+            color: #0f0;
+            border: 1px solid #0f0;
+            font-family: inherit;
+        }
+        
+        #crafting {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 20, 0, 0.95);
+            padding: 20px;
+            border: 2px solid #0f0;
+            border-radius: 5px;
+            display: none;
+            pointer-events: auto;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        #crafting h3 {
+            margin-bottom: 15px;
+        }
+        
+        .recipe {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #0f0;
+            cursor: pointer;
+        }
+        
+        .recipe:hover {
+            background: #0f0;
+            color: #000;
+        }
+        
+        .recipe-ingredients {
+            font-size: 11px;
+            color: #8f8;
+        }
+        
+        #notifications {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 24px;
+            color: #f00;
+            text-shadow: 0 0 10px #f00;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        #mobileControls {
+            display: none;
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            pointer-events: auto;
+        }
+        
+        .joystick {
+            width: 100px;
+            height: 100px;
+            background: rgba(0, 20, 0, 0.5);
+            border: 2px solid #0f0;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .joystick-knob {
+            width: 40px;
+            height: 40px;
+            background: #0f0;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: block;
+            }
+            
+            #hud, #inventory, #actions {
+                font-size: 10px;
+                padding: 10px;
+            }
+            
+            .stat-bar {
+                width: 100px;
+            }
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            pointer-events: auto;
+        }
+        
+        #startScreen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #f00;
+            text-shadow: 0 0 20px #f00;
+        }
+        
+        #startScreen p {
+            max-width: 600px;
+            text-align: center;
+            margin: 10px;
+            line-height: 1.6;
+        }
+        
+        #startBtn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #000;
+            color: #0f0;
+            border: 2px solid #0f0;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        
+        #startBtn:hover {
+            background: #0f0;
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <div id="startScreen">
+            <h1>ANALOG HORROR</h1>
+            <p>Te perdiste en el bosque con otros excursionistas.</p>
+            <p>Sobrevive, construye refugio, caza venados.</p>
+            <p>Encuentra el laboratorio abandonado y la estación de radio.</p>
+            <p>Cuidado con la anomalía... siempre ha estado contigo.</p>
+            <button id="startBtn">COMENZAR</button>
+        </div>
+        
+        <div id="hud" style="display: none;">
+            <div class="stat">
+                SALUD: <div class="stat-bar"><div class="stat-fill" id="healthBar" style="width: 100%;"></div></div>
+            </div>
+            <div class="stat">
+                HAMBRE: <div class="stat-bar"><div class="stat-fill" id="hungerBar" style="width: 100%;"></div></div>
+            </div>
+            <div class="stat">
+                DÍA: <span id="dayDisplay">1</span>
+            </div>
+            <div class="stat">
+                FASE: <span id="phaseDisplay">SUPERVIVENCIA</span>
+            </div>
+        </div>
+        
+        <div id="inventory" style="display: none;">
+            <h3>INVENTARIO</h3>
+            <div id="inventoryList"></div>
+        </div>
+        
+        <div id="actions" style="display: none;">
+            <button class="action-btn" onclick="game.sendAction('chopTree')">TALAR ÁRBOL</button>
+            <button class="action-btn" onclick="game.sendAction('hunt')">CAZAR</button>
+            <button class="action-btn" onclick="game.sendAction('pickup')">RECOGER</button>
+            <button class="action-btn" onclick="game.toggleCrafting()">CRAFTEAR</button>
+            <button class="action-btn" onclick="game.toggleHide()">ESCONDERSE</button>
+        </div>
+        
+        <div id="chat" style="display: none;">
+            <div id="chatMessages"></div>
+            <input type="text" id="chatInput" placeholder="Chat..." onkeypress="game.handleChat(event)">
+        </div>
+        
+        <div id="crafting">
+            <h3>CRAFTEAR</h3>
+            <div id="recipeList"></div>
+            <button class="action-btn" onclick="game.toggleCrafting()" style="margin-top: 15px;">CERRAR</button>
+        </div>
+        
+        <div id="notifications"></div>
+        
+        <div id="mobileControls">
+            <div class="joystick" id="joystick">
+                <div class="joystick-knob" id="joystickKnob"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/game.js"></script>
+</body>
+</html>
